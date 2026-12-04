@@ -1,0 +1,55 @@
+name: Docker Backfill
+
+# Builds and pushes the image for an existing release tag (e.g. releases cut
+# before docker-publish.yml existed). Run oldest to newest so the X.Y tag ends
+# up on the newest patch.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Git tag to build and push (e.g. v2.2.3)"
+        required: true
+      latest:
+        description: "Also tag as latest"
+        type: boolean
+        default: false
+
+env:
+  IMAGE: zackwag/flask-container-backup
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Derive image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
+            type=raw,value=latest,enable=${{ inputs.latest }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
