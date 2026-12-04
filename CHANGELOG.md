@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.3](https://github.com/zackwag/flask-container-backup/compare/v2.2.2...v2.2.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* create the destination folder if it doesn't exist ([#15](https://github.com/zackwag/flask-container-backup/issues/15)) ([48923b6](https://github.com/zackwag/flask-container-backup/commit/48923b6aad2e0617bd717768807b3a101fb2f538))
+
 ## [2.2.2](https://github.com/zackwag/flask-container-backup/compare/v2.2.1...v2.2.2) (2026-11-11)
 
 
