@@ -39,6 +39,9 @@ def create_archive(container_name, source_folder, destination_folder):
     final_archive_path = os.path.join(destination_folder, archive_name)
 
     try:
+        # A new container's destination won't exist on the first run
+        os.makedirs(destination_folder, exist_ok=True)
+
         # Create a tar.gz archive in /app
         with tarfile.open(temp_archive_path, "w:gz") as tar:
             tar.add(source_folder, arcname=os.path.basename(source_folder))
