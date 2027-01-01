@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/zackwag/flask-container-backup/compare/v2.2.3...v2.3.0) (2027-01-01)
+
+
+### Features
+
+* add token auth and report failed backups ([#23](https://github.com/zackwag/flask-container-backup/issues/23)) ([534b87f](https://github.com/zackwag/flask-container-backup/commit/534b87f58fa42e23781abb76c208bee89b575244))
+
 ## [2.2.3](https://github.com/zackwag/flask-container-backup/compare/v2.2.2...v2.2.3) (2026-12-04)
 
 
