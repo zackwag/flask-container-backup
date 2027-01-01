@@ -162,7 +162,7 @@ curl http://localhost:2128/status
 
 ### Status Response (spoke)
 
-`errors` lists the containers whose backup failed. On a hub, it also lists the URL of any spoke that couldn't be triggered.
+`errors` lists the containers whose backup failed, or that couldn't be started again afterwards. On a hub, it also lists the URL of any spoke that couldn't be triggered.
 
 ```json
 {

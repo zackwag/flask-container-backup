@@ -22,11 +22,7 @@ def stop_container(container_name):
 
 # Function to start a Docker container
 def start_container(container_name):
-    try:
-        container = client.containers.get(container_name)
-        container.start()
-    except Exception as e:  # noqa: BLE001 - best-effort; this is called from a `finally` block and must not raise
-        print(f"Error starting container {container_name}: {e!s}")
+    client.containers.get(container_name).start()
 
 
 def create_archive(container_name, source_folder, destination_folder):
@@ -41,22 +37,23 @@ def create_archive(container_name, source_folder, destination_folder):
     # A new container's destination won't exist on the first run
     os.makedirs(destination_folder, exist_ok=True)
 
-    # Create a tar.gz archive in /app
-    with tarfile.open(temp_archive_path, "w:gz") as tar:
-        tar.add(source_folder, arcname=os.path.basename(source_folder))
+    try:
+        # Create a tar.gz archive in /app
+        with tarfile.open(temp_archive_path, "w:gz") as tar:
+            tar.add(source_folder, arcname=os.path.basename(source_folder))
 
-    # Print the temporary archive name
-    print(f"Temporary archive created at: {temp_archive_path}")
+        # Print the temporary archive name
+        print(f"Temporary archive created at: {temp_archive_path}")
 
-    # Copy the archive to the final destination
-    shutil.copy(temp_archive_path, final_archive_path)
+        # Copy the archive to the final destination
+        shutil.copy(temp_archive_path, final_archive_path)
 
-    # Print the final archive name
-    print(f"Archive copied to: {final_archive_path}")
-
-    # Remove the temporary archive
-    os.remove(temp_archive_path)
-    print(f"Temporary archive removed: {temp_archive_path}")
+        # Print the final archive name
+        print(f"Archive copied to: {final_archive_path}")
+    finally:
+        # Remove the temporary archive, even if the copy failed
+        Path(temp_archive_path).unlink(missing_ok=True)
+        print(f"Temporary archive removed: {temp_archive_path}")
 
     return final_archive_path
 

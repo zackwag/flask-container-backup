@@ -62,21 +62,43 @@ class FailureTest(unittest.TestCase):
         self.assertEqual(post.call_args.kwargs["headers"], {"Authorization": "Bearer s3cret"})
         write_result.assert_called_once_with("failed", ["http://spoke"], ["app"])
 
+    def run_script(self, client, source, dest):
+        argv = ["backup_container.py", "app", source, dest, "-1"]
+        with mock.patch("docker.from_env", return_value=client), mock.patch("sys.argv", argv):
+            runpy.run_path("backup_container.py", run_name="__main__")
+
     def test_failed_archive_exits_with_an_error_after_restarting_the_container(self):
         client = mock.MagicMock()
         with tempfile.TemporaryDirectory() as dest:
             old = Path(dest, "app_backup_2000-01-01.tar.gz")
             old.touch()
-            argv = ["backup_container.py", "app", "/does/not/exist", dest, "-1"]
-            with (
-                mock.patch("docker.from_env", return_value=client),
-                mock.patch("sys.argv", argv),
-                self.assertRaises(OSError),
-            ):
-                runpy.run_path("backup_container.py", run_name="__main__")
+            with self.assertRaises(OSError):
+                self.run_script(client, "/does/not/exist", dest)
             # Retention must not delete good backups when the new one failed
             self.assertTrue(old.exists())
         client.containers.get.return_value.start.assert_called_once()
+
+    def test_failed_restart_exits_with_an_error(self):
+        client = mock.MagicMock()
+        client.containers.get.return_value.start.side_effect = RuntimeError("no start")
+        with (
+            tempfile.TemporaryDirectory() as dest,
+            mock.patch("tarfile.open"),
+            mock.patch("shutil.copy"),
+            self.assertRaisesRegex(RuntimeError, "no start"),
+        ):
+            self.run_script(client, "/source", dest)
+
+    def test_failed_copy_removes_the_temporary_archive(self):
+        with (
+            tempfile.TemporaryDirectory() as dest,
+            mock.patch("tarfile.open"),
+            mock.patch("shutil.copy", side_effect=OSError("remote down")),
+            mock.patch.object(Path, "unlink", autospec=True) as unlink,
+            self.assertRaisesRegex(OSError, "remote down"),
+        ):
+            self.run_script(mock.MagicMock(), "/source", dest)
+        self.assertEqual(unlink.call_args.args[0].parent, Path("/app"))
 
 
 if __name__ == "__main__":
