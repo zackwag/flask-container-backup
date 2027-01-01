@@ -107,6 +107,7 @@ services:
       - PYTHONUNBUFFERED=1
       - TZ=America/New_York
       - MODE=spoke
+      - BACKUP_TOKEN=${BACKUP_TOKEN}
 ```
 
 > All config files (`containers.json`, `spokes.json`, `backup_result.json`) live in `/app/config` inside the container. Mount your config directory there.
@@ -118,6 +119,7 @@ services:
 | Variable | Default | Description |
 |---|---|---|
 | `MODE` | `spoke` | Run mode. `spoke` or `hub` |
+| `BACKUP_TOKEN` | -- | Shared secret required on `POST` requests. Without it, anyone who can reach the port can trigger backups, which stops your containers. Generate one with `openssl rand -hex 32` |
 | `TZ` | UTC | Timezone |
 | `PYTHONUNBUFFERED` | -- | Set to `1` for real-time logs |
 
@@ -131,14 +133,20 @@ services:
 | `POST` | `/backup/<container_name>` | Trigger a backup for a specific container |
 | `GET` | `/status` | Return backup status (aggregated across all spokes in hub mode) |
 
+### Authentication
+
+When `BACKUP_TOKEN` is set, `POST` requests need an `Authorization: Bearer <token>` header and get a `401` without it. `GET /status` stays open.
+
+In a hub/spoke setup, use the same token on every host, because the hub sends its own token to the spokes. Set it on the hub and on whatever triggers it first, then on the spokes.
+
 ### Example
 
 ```bash
 # Trigger all backups
-curl -X POST http://localhost:2128/backup
+curl -X POST -H "Authorization: Bearer $BACKUP_TOKEN" http://localhost:2128/backup
 
 # Trigger a specific container backup
-curl -X POST http://localhost:2128/backup/my-app
+curl -X POST -H "Authorization: Bearer $BACKUP_TOKEN" http://localhost:2128/backup/my-app
 
 # Check status
 curl http://localhost:2128/status
@@ -153,6 +161,8 @@ curl http://localhost:2128/status
 ```
 
 ### Status Response (spoke)
+
+`errors` lists the containers whose backup failed, or that couldn't be started again afterwards. On a hub, it also lists the URL of any spoke that couldn't be triggered.
 
 ```json
 {
@@ -217,6 +227,9 @@ rest_command:
   backup_containers:
     url: http://your-hub-host:2128/backup
     method: POST
+    headers:
+      # In secrets.yaml, as "Bearer <token>"
+      Authorization: !secret container_backup_authorization
 ```
 
 ---

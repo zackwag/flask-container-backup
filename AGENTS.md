@@ -21,12 +21,17 @@ Configuration is driven by a `containers.json` file (see README for schema).
 
 ## Test
 
-No automated test suite currently exists in this repo. Verify changes manually against the `/backup/<container_name>` and `/backup` endpoints.
+```bash
+python -m unittest
+```
+
+`test_backup.py` covers token auth and failure reporting. Verify anything else manually against the `/backup/<container_name>` and `/backup` endpoints.
 
 ## Repository structure
 
 - `server.py` — Flask app / API routes
 - `backup_container.py` — core backup logic (stop container, zip, upload, retention cleanup)
+- `test_backup.py` — unit tests
 - `Dockerfile` — container build definition
 
 ## Commit and PR conventions
