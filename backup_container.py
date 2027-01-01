@@ -38,29 +38,25 @@ def create_archive(container_name, source_folder, destination_folder):
     temp_archive_path = f"/app/{archive_name}"
     final_archive_path = os.path.join(destination_folder, archive_name)
 
-    try:
-        # A new container's destination won't exist on the first run
-        os.makedirs(destination_folder, exist_ok=True)
+    # A new container's destination won't exist on the first run
+    os.makedirs(destination_folder, exist_ok=True)
 
-        # Create a tar.gz archive in /app
-        with tarfile.open(temp_archive_path, "w:gz") as tar:
-            tar.add(source_folder, arcname=os.path.basename(source_folder))
+    # Create a tar.gz archive in /app
+    with tarfile.open(temp_archive_path, "w:gz") as tar:
+        tar.add(source_folder, arcname=os.path.basename(source_folder))
 
-        # Print the temporary archive name
-        print(f"Temporary archive created at: {temp_archive_path}")
+    # Print the temporary archive name
+    print(f"Temporary archive created at: {temp_archive_path}")
 
-        # Copy the archive to the final destination
-        shutil.copy(temp_archive_path, final_archive_path)
+    # Copy the archive to the final destination
+    shutil.copy(temp_archive_path, final_archive_path)
 
-        # Print the final archive name
-        print(f"Archive copied to: {final_archive_path}")
+    # Print the final archive name
+    print(f"Archive copied to: {final_archive_path}")
 
-        # Remove the temporary archive
-        os.remove(temp_archive_path)
-        print(f"Temporary archive removed: {temp_archive_path}")
-
-    except Exception as e:  # noqa: BLE001 - CLI script; must fall through to restart the container either way
-        print(f"Error creating or copying archive: {e!s}")
+    # Remove the temporary archive
+    os.remove(temp_archive_path)
+    print(f"Temporary archive removed: {temp_archive_path}")
 
     return final_archive_path
 
@@ -97,7 +93,7 @@ if __name__ == "__main__":
         archive_path = create_archive(container_name, source_folder, destination_folder)
         print(f"Archive created at {archive_path}")
     finally:
-        # Ensure the container is started again
+        # Ensure the container is started again, even if the archive failed
         start_container(container_name)
 
     # Clean up old archives
